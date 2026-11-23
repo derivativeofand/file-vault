@@ -2,10 +2,10 @@ package com.jha58.file_vault.admin;
 
 import com.jha58.file_vault.file.FileMetaData;
 import com.jha58.file_vault.file.FileService;
-import com.jha58.file_vault.user.User;
 import com.jha58.file_vault.user.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+import com.jha58.file_vault.user.UserResponse;
 
 import java.io.IOException;
 import java.util.List;
@@ -21,7 +21,7 @@ public class AdminController {
     private FileService fileService;
 
     @GetMapping("/users")
-    public List<User> getAllUsers() {
+    public List<UserResponse> getAllUsers() {
         return userService.getAllUsers();
     }
 
