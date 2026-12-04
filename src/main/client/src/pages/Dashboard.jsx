@@ -2,6 +2,7 @@ import { useState, useEffect, useContext } from 'react';
 import NavBar from './NavBar';
 import api from '../axios';
 import { useNavigate, Link } from 'react-router-dom';
+import MyChatBot from './MyChatBot';
 
 function Dashboard() {
     const navigate = useNavigate();

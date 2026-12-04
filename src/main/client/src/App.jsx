@@ -1,23 +1,25 @@
-import { useState } from 'react';
-import { UserContext } from './pages/UserContext';
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route } from 'react-router-dom'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import Dashboard from './pages/Dashboard'
 import Chat from './pages/Chat'
+import ProtectedRoute from './pages/ProtectedRoute'
+import { AuthProvider } from './pages/context/AuthContext'
 
 function App() {
-  const [user, setUser] = useState(localStorage.getItem('user'));
   return (
-    <UserContext.Provider value={{user, setUser}}>
+    <AuthProvider>
       <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/chat/:fileId" element = {<Chat />} />
+
+          <Route element={<ProtectedRoute/>}>
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/chat/:fileId" element = {<Chat />} />
+          </Route>
           <Route path="/" element={<Login />} /> 
       </Routes>
-    </UserContext.Provider>
+    </AuthProvider>
   )
 }
 
