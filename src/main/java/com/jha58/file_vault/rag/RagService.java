@@ -6,18 +6,19 @@ import java.util.stream.Collectors;
 
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.document.Document;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.vectorstore.filter.FilterExpressionBuilder;
 import org.springframework.ai.vectorstore.filter.Filter;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
-import com.jha58.file_vault.file.FileMetaData;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import com.jha58.file_vault.exceptions.ResourceNotFoundException;
+import com.jha58.file_vault.exceptions.UnreadableFileException;
+import com.jha58.file_vault.exceptions.ForbiddenException;
+import com.jha58.file_vault.file.FileMetaData;
 import com.jha58.file_vault.file.FileRepository;
 
 @Service 
@@ -38,7 +39,11 @@ public class RagService {
     private FileRepository fileRepository;
     
     public void processFile(FileMetaData file, MultipartFile rawFile) throws IOException {      
-        String text = textExtractorService.extractText(rawFile);    
+        String text = textExtractorService.extractText(rawFile);  
+        if (text == null || text.isBlank()) {
+            throw new UnreadableFileException(
+                "No text could be found in this file. If it's a scanned document, it needs to be text-searchable.");
+        }  
         List<Document> chunks = textChunker.chunkText(text);
 
         for (Document chunk : chunks) {
@@ -47,6 +52,7 @@ public class RagService {
         }
 
         vectorStore.add(chunks);
+
     }
 
     public void deleteVectorsByUserId(Long userId) {
@@ -65,17 +71,16 @@ public class RagService {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         
         FileMetaData file = fileRepository.findById(fileId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,"File not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("File not found"));
 
         // Safeguard for the case where the file's owner is not the currently authenticated user
         if (!file.getOwner().getUsername().equals(username)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access Denied");
+            throw new ForbiddenException("Access Denied");
         }
 
         // Search for relevant chunks in the vector store based on the question and file ID
         FilterExpressionBuilder builder = new FilterExpressionBuilder();
         Filter.Expression filter = builder.eq("file_id", fileId.toString()).build();
-
         List<Document> relevantChunks = vectorStore.similaritySearch(
             SearchRequest.builder()
                 .query(question)
@@ -101,6 +106,7 @@ public class RagService {
                         <context>%s</context>
                         Question: %s
                         """.formatted(context, question);
+
         return chatModel.call(prompt);
     }
 }

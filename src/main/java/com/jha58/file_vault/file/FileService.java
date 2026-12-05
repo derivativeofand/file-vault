@@ -1,18 +1,17 @@
 package com.jha58.file_vault.file;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import com.jha58.file_vault.user.User;
 import com.jha58.file_vault.user.UserRepository;
+import com.jha58.file_vault.exceptions.ResourceNotFoundException;
+import com.jha58.file_vault.exceptions.ForbiddenException;
+import com.jha58.file_vault.exceptions.FileEmptyException;
 import com.jha58.file_vault.rag.RagService;
-import org.springframework.ai.vectorstore.VectorStore;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -31,15 +30,12 @@ public class FileService {
     @Autowired
     private RagService ragService;
 
-    @Autowired 
-    private VectorStore vectorStore;
-
     public List<FileMetaData> getAllFiles() {
 
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
 
         User owner = userRepository.findByUsername(username)
-                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+                        .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         return fileRepository.findByUser(owner);
     }
@@ -49,11 +45,11 @@ public class FileService {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
 
         FileMetaData file = fileRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "File not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("File not found"));
 
         // Safeguard for the case where the file's owner is not the currently authenticated user
         if (!file.getOwner().getUsername().equals(username)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access Denied");
+            throw new ForbiddenException("Access Denied");
         }
 
         return file;
@@ -61,6 +57,11 @@ public class FileService {
 
     public FileMetaData uploadFile(MultipartFile file) throws IOException {
         String uniqueFileName = UUID.randomUUID().toString() + "_" + file.getOriginalFilename();
+        
+        if(file.isEmpty()) {
+            throw new FileEmptyException("File is Empty");
+        }
+
         
         Path uploadDir = Paths.get("uploads");
 
@@ -75,11 +76,12 @@ public class FileService {
 
 
         User user = userRepository.findByUsername(username)
-                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+                        .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         Path storagePath = Paths.get("uploads/" + uniqueFileName);
 
         Files.copy(file.getInputStream(), storagePath);
+
 
         // Create and save FileMetaData
         FileMetaData fileMetaData = new FileMetaData();
@@ -119,17 +121,17 @@ public class FileService {
                         .getName();
                         
         User currentUser = userRepository.findByUsername(username)
-                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+                        .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         FileMetaData file = fileRepository.findById(id).orElseThrow(() 
-        -> new ResponseStatusException(HttpStatus.NOT_FOUND, "File not found")); 
+        -> new ResourceNotFoundException("File not found")); 
 
         boolean isAdmin = currentUser.getRole().contains("ADMIN");
         boolean isOwner = file.getOwner().getUsername().equals(username);
 
         // Safeguard for the case where the file's owner is not the currently authenticated user
         if(!isOwner && !isAdmin) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access Denied");
+            throw new ForbiddenException( "Access Denied");
         }
 
         Files.deleteIfExists(Paths.get(file.getStoragePath()));
@@ -164,7 +166,7 @@ public class FileService {
                         .getName();
 
         User user = userRepository.findByUsername(username)
-                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+                        .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         return fileRepository.findByContentType(contentType, user);
     }

@@ -17,7 +17,9 @@ import java.util.List;
 public class TextExtractorService {
 
     public String extractText(MultipartFile file) throws IOException {
+        
         Resource resource = new InputStreamResource(file.getInputStream());   
+
         TikaDocumentReader reader = new TikaDocumentReader(resource);
         List<Document> documents = reader.get();
         

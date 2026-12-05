@@ -5,9 +5,12 @@ import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
+import com.jha58.file_vault.exceptions.DuplicateResourceException;
+import com.jha58.file_vault.exceptions.ResourceNotFoundException;
 import com.jha58.file_vault.file.FileService;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+
 @Service
 public class UserService {
     @Autowired
@@ -21,11 +24,11 @@ public class UserService {
     
     public User createUser(User user) {
         if(userRepository.findByUsername(user.getUsername()).isPresent()) {
-            throw new RuntimeException("Username already taken");
+            throw new DuplicateResourceException("Username already taken");
         }
 
         if(userRepository.findByEmail(user.getEmail()).isPresent()) {
-            throw new RuntimeException("Email already registered");
+            throw new DuplicateResourceException("Email already registered");
         }
 
         user.setPassword(passwordEncoder.encode(user.getPassword()));
@@ -35,7 +38,7 @@ public class UserService {
 
     public void deleteUser(Long id) throws IOException {        
         User user = userRepository.findById(id)
-        .orElseThrow(() -> new RuntimeException("User not found with id: " + id));
+        .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + id));
 
         fileService.deleteFilesByUser(user);
         userRepository.deleteById(id);
