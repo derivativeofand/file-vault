@@ -1,18 +1,16 @@
 import { useState, useEffect, useContext } from 'react';
 import NavBar from './NavBar';
 import api from '../axios';
-import { useNavigate, Link } from 'react-router-dom';
-import MyChatBot from './MyChatBot';
+import { Link } from 'react-router-dom';
 
 function Dashboard() {
-    const navigate = useNavigate();
     const [files, setFiles] = useState([]);
     const [selectedFile, setSelectedFile] = useState(null);
     // Fetch the list of uploaded files from the backend. It sends a GET request to the '/files' endpoint, including the authorization token in the headers. If successful, it updates the 'files' state with the retrieved data.
     async function fetchFiles() {
             try {
                 // Send a GET request to the backend to fetch the list of files, including the authorization token in the headers.
-                const response = await api.get('/files', { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
+                const response = await api.get('/files');
                 console.log('Fetched files:', response.data);
                 if(response.status === 200) {
                     setFiles(response.data);
@@ -32,7 +30,7 @@ function Dashboard() {
             const formData = new FormData();
             formData.append('file', selectedFile); 
             try {
-                const response = await api.post('/files', formData, { headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
+                const response = await api.post('/files', formData);
                 if(response.status === 200) {
                     console.log('File uploaded successfully.');
                     fetchFiles(); // Refresh the list of files after a successful upload.

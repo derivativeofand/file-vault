@@ -42,7 +42,7 @@ const MyChatBot = ({fileId}) => {
         loop: {
             message: async (params) => {
                 try {
-                    const response = await api.post(`/chat/${fileId}`, params.userInput, { headers: {  'Content-Type': 'text/plain', 'Authorization': `Bearer ${localStorage.getItem('token')}` } });
+                    const response = await api.post(`/chat/${fileId}`, params.userInput, { headers: {'Content-Type': 'text/plain'}});
                     return response.data ;
                 } catch (error) {
                     return "Error connecting to backend";

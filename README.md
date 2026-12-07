@@ -145,7 +145,6 @@ When a user asks a question, relevant chunks are retrieved via vector similarity
 
 - [ ] File sharing between users
 - [ ] Shareable links with expiration
-- [ ] Response DTOs to fully decouple API responses from internal entities
 
 ## License
 
